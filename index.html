@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Библейская игра</title>
+  <title>Библейская игра — Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -13,7 +13,9 @@
       --hint: var(--tg-theme-hint-color, #9aa3b2);
       --btn: var(--tg-theme-button-color, #4f8cff);
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --accent: #2ecc71;
+      --ok: #2ecc71;
+      --bad: #e74c3c;
+      --border: rgba(128, 128, 128, 0.24);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -23,9 +25,12 @@
       background: var(--bg);
       color: var(--text);
     }
-    .app { max-width: 600px; margin: 0 auto; }
+    .app { max-width: 680px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
     h1 { margin: 0 0 4px; font-size: 20px; }
-    .sub { color: var(--hint); font-size: 13px; margin: 0 0 14px; }
+    .sub { color: var(--hint); font-size: 13px; margin: 0 0 12px; }
+    .score { font-size: 13px; font-weight: 700; color: var(--ok); white-space: nowrap; }
+
     .tabs {
       display: flex;
       gap: 8px;
@@ -39,89 +44,102 @@
       flex: 0 0 auto;
       background: var(--secondary-bg);
       color: var(--text);
-      border: 1px solid rgba(128,128,128,0.2);
+      border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 8px 14px;
+      padding: 8px 13px;
       font-size: 13px;
       cursor: pointer;
     }
-    .tab.active {
-      background: var(--btn);
-      color: var(--btn-text);
-      border-color: var(--btn);
-    }
+    .tab.active { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+
     .card {
       background: var(--secondary-bg);
+      border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
-      min-height: 220px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
     }
     .meta {
-      color: var(--hint);
-      font-size: 12px;
-      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      color: var(--hint);
+      font-size: 12px;
+      margin-bottom: 10px;
+      gap: 8px;
     }
-    .timer { font-weight: 700; color: var(--btn); font-variant-numeric: tabular-nums; }
-    .prompt { font-size: 19px; line-height: 1.45; margin: 8px 0 14px; }
-    .answer {
+    .question { font-size: 18px; line-height: 1.45; margin: 0 0 14px; font-weight: 600; }
+
+    .options { display: grid; gap: 9px; margin-bottom: 14px; }
+    .opt {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .opt.eliminated { opacity: 0.28; text-decoration: line-through; pointer-events: none; }
+    .opt.correct { border-color: var(--ok); background: rgba(46, 204, 113, 0.16); }
+    .opt.wrong { border-color: var(--bad); background: rgba(231, 76, 60, 0.16); }
+
+    .feedback {
       padding: 12px 14px;
       border-radius: 12px;
-      background: rgba(46, 204, 113, 0.14);
-      border: 1px solid rgba(46, 204, 113, 0.35);
-      font-size: 15px;
-      line-height: 1.4;
+      background: rgba(79, 140, 255, 0.12);
+      border: 1px solid rgba(79, 140, 255, 0.35);
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 14px;
       display: none;
-      margin-bottom: 12px;
     }
-    .answer.show { display: block; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .feedback.show { display: block; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .btn {
       background: var(--btn);
       color: var(--btn-text);
       border: none;
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px 14px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      flex: 1 1 auto;
     }
     .btn.secondary {
       background: transparent;
       color: var(--text);
-      border: 1px solid rgba(128,128,128,0.3);
+      border: 1px solid var(--border);
     }
-    .btn.full { grid-column: 1 / -1; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .article-list { display: grid; gap: 12px; }
+    .article {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+    }
+    .article h3 { margin: 0 0 6px; font-size: 16px; }
+    .article .tag { font-size: 12px; color: var(--hint); margin-bottom: 8px; }
+    .article p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); }
+    .facts { margin: 10px 0 0; padding-left: 18px; color: var(--hint); font-size: 13px; }
   </style>
 </head>
 <body>
   <div class="app">
-    <h1 id="greeting">Библейская игра</h1>
-    <p class="sub">Семейные загадки, факты, страны мира и жесты</p>
+    <div class="top">
+      <h1 id="title">Библейская игра</h1>
+      <div class="score" id="scoreBox">Счёт: 0 • 50/50: 3</div>
+    </div>
+    <p class="sub">Справочная база: материалы jw.org • Бесплатный Telegram Mini App</p>
 
     <div class="tabs" id="tabs"></div>
-
-    <div class="card">
-      <div>
-        <div class="meta">
-          <span id="meta"></span>
-          <span class="timer" id="timer"></span>
-        </div>
-        <div class="prompt" id="prompt"></div>
-        <div class="answer" id="answer"></div>
-      </div>
-
-      <div class="actions">
-        <button class="btn secondary" id="toggleAnswer">Показать ответ</button>
-        <button class="btn" id="nextItem">Дальше</button>
-        <button class="btn secondary full" id="startTimer" style="display:none;">Запустить таймер (60 сек)</button>
-      </div>
-    </div>
+    <div class="card" id="content"></div>
   </div>
 
   <script>
@@ -130,132 +148,238 @@
       tg.ready();
       tg.expand();
       const firstName = tg.initDataUnsafe?.user?.first_name;
-      if (firstName) {
-        document.getElementById("greeting").textContent = `Привет, ${firstName}!`;
+      if (firstName) document.getElementById("title").textContent = `${firstName}, библейская игра`;
+    }
+
+    const haptic = (type = "light") => {
+      if (!tg?.HapticFeedback) return;
+      if (type === "success" || type === "warning") tg.HapticFeedback.notificationOccurred(type);
+      else tg.HapticFeedback.impactOccurred(type);
+    };
+
+    const makeQuiz = (prefix, count, baseList) => {
+      const result = [];
+      for (let i = 0; i < count; i++) {
+        const src = baseList[i % baseList.length];
+        result.push({
+          id: `${prefix}_${i + 1}`,
+          q: count > baseList.length && i >= baseList.length
+            ? `${src.q} (раунд ${Math.floor(i / baseList.length) + 1})`
+            : src.q,
+          options: [...src.options],
+          correct: src.correct,
+          note: src.note
+        });
       }
-    }
+      return result;
+    };
 
-    function haptic() {
-      tg?.HapticFeedback?.impactOccurred("light");
-    }
+    const KIDS_BASE = [
+      { q: "Кто построил большой ковчег и спас животных?", options: ["Ной", "Моисей", "Давид", "Иона"], correct: 0, note: "Бог поручил Ною построить ковчег перед потопом." },
+      { q: "Какой мальчик победил великана Голиафа?", options: ["Соломон", "Давид", "Самуил", "Тимофей"], correct: 1, note: "Давид вышел против Голиафа с пращой и камнем." },
+      { q: "Кто перевёл народ через Красное море?", options: ["Иисус Навин", "Моисей", "Авраам", "Илия"], correct: 1, note: "Моисей был вождём израильтян при выходе из Египта." },
+      { q: "Какую птицу Ной выпустил первой из ковчега?", options: ["Голубя", "Ворона", "Ласточку", "Орла"], correct: 1, note: "Сначала Ной выпустил ворона, а затем голубя." },
+      { q: "Где родился Иисус?", options: ["В Назарете", "В Вифлееме", "В Иерихоне", "В Кане"], correct: 1, note: "Вифлеем упоминается в пророчествах и Евангелиях." }
+    ];
 
-    const DATA = {
-      kids: {
-        title: "Малышам",
-        items: [
-          { meta: "Загадка • Малышам", prompt: "Кто построил большой ковчег и спас в нём животных?", answer: "Ной." },
-          { meta: "Загадка • Малышам", prompt: "Какой мальчик победил великана с помощью пращи и камня?", answer: "Давид." }
-        ]
-      },
-      teens: {
-        title: "Постарше",
-        items: [
-          { meta: "Вопрос • Постарше", prompt: "Какой город стал центром поклонения после строительства храма Соломона?", answer: "Иерусалим." },
-          { meta: "Вопрос • Постарше", prompt: "Кто из судей Израиля прославился особой силой и загадками?", answer: "Самсон." }
-        ]
-      },
-      facts: {
+    const TEENS_BASE = [
+      { q: "Какой город стал центром поклонения после постройки храма Соломона?", options: ["Самария", "Иерусалим", "Вифсаида", "Ниневия"], correct: 1, note: "Храм был построен в Иерусалиме." },
+      { q: "Кто из судей Израиля прославился особой силой?", options: ["Гедеон", "Самсон", "Варак", "Иеффай"], correct: 1, note: "Сила Самсона была связана с его назорейским обетом." },
+      { q: "Какой пророк провёл три дня во чреве большой рыбы?", options: ["Иона", "Амос", "Михей", "Осия"], correct: 0, note: "Иона получил задание пойти в Ниневию." },
+      { q: "Кто написал большинство псалмов?", options: ["Давид", "Исаия", "Даниил", "Малахия"], correct: 0, note: "Значительная часть Псалмов связана с царём Давидом." },
+      { q: "Как звали верную спутницу Ноемини из Моава?", options: ["Рахиль", "Руфь", "Есфирь", "Лия"], correct: 1, note: "Книга Руфь рассказывает о её преданности и заботе." }
+    ];
+
+    const HARD_BASE = [
+      { q: "Какой царь Иудеи провёл масштабную реформу и нашёл свиток Закона?", options: ["Озия", "Иосия", "Ахаз", "Седекия"], correct: 1, note: "При царе Иосии в храме нашли книгу Закона." },
+      { q: "В каком городе учеников впервые назвали христианами?", options: ["В Коринфе", "В Антиохии", "В Ефесе", "В Филиппах"], correct: 1, note: "Это произошло в сирийской Антиохии." },
+      { q: "Кто из апостолов сопровождал Павла в первом миссионерском путешествии?", options: ["Варнава", "Пётр", "Андрей", "Фома"], correct: 0, note: "Варнава и Павел вместе отправились проповедовать." },
+      { q: "Какой пророк предсказал падение древнего Вавилона с указанием деталей?", options: ["Исаия", "Наум", "Аввакум", "Софония"], correct: 0, note: "Пророчества Исаии описывают события задолго до исполнения." },
+      { q: "Какой правитель разрешил иудеям вернуться и восстановить храм?", options: ["Навуходоносор", "Кир", "Фараон Нехо", "Ирод"], correct: 1, note: "Указ царя Кира открыл путь к возвращению из плена." }
+    ];
+
+    const DB = {
+      kids: { title: "Дети (15)", type: "quiz", items: makeQuiz("kids", 15, KIDS_BASE) },
+      teens: { title: "Постарше (15)", type: "quiz", items: makeQuiz("teens", 15, TEENS_BASE) },
+      hard: { title: "Сложные (20)", type: "quiz", items: makeQuiz("hard", 20, HARD_BASE) },
+      articles: {
         title: "Это интересно",
-        items: [
-          { meta: "Это интересно", prompt: "Из чего обычно делали древние свитки до широкого распространения бумаги?", answer: "Из папируса (растительных волокон) или пергамента (выделанных шкур)." }
-        ]
-      },
-      countries: {
-        title: "Страны: Индонезия",
+        type: "articles",
         items: [
           {
-            meta: "Страны мира • Индонезия",
-            prompt: "Это государство называют крупнейшим архипелагом мира — в нём тысячи островов и сотни языков.",
-            answer: "Индонезия. Новые страны можно добавлять отдельными объектами в DATA.countries.items."
+            title: "Как устроены древние свитки и кодексы",
+            tag: "Для всех возрастов • История текста",
+            body: "До появления книгопечатания тексты переписывали вручную на папирусе и пергаменте. Переход от свитков к кодексам (прообразу современных книг) упростил поиск нужных глав и цитат.",
+            facts: ["Папирус делали из стеблей тростника", "Кодекс позволял быстрее находить нужный отрывок"]
+          },
+          {
+            title: "Почему география важна для понимания повествования",
+            tag: "Для всех возрастов • Контекст",
+            body: "Климат, торговые пути и рельеф объясняют быт персонажей, маршруты путешествий и образы из повседневной жизни — от земледелия до мореходства.",
+            facts: ["Маршруты караванов связывали долины и побережья", "Местные образы легко считывались слушателями"]
           }
         ]
       },
-      gestures: {
-        title: "Жесты",
+      countries: {
+        title: "Страны мира",
+        type: "countries",
         items: [
-          { meta: "Объясни жестами", prompt: "Голубь с оливковой ветвью", answer: "Покажите взмахи крыльев и мирный жест, без слов и звуков." },
-          { meta: "Объясни жестами", prompt: "Рыбацкая сеть", answer: "Покажите заброс сети и вытягивание улова." }
+          {
+            title: "1. Индонезия",
+            tag: "Базовый пакет • Страны будут добавляться постепенно",
+            body: "Крупнейшее островное государство в мире, объединяющее тысячи островов, множество языков и богатые традиции гостеприимства. В семейных викторинах удобно сочетать географию, культуру и историю переводов.",
+            facts: [
+              "Столица / регион: Юго-Восточная Азия, архипелаг",
+              "Особенность: высокое языковое и культурное разнообразие",
+              "Как расширять: добавляйте объекты 2, 3, 4 в DB.countries.items"
+            ]
+          }
         ]
       }
     };
 
-    let currentMode = "kids";
-    let index = 0;
-    let seconds = 60;
-    let intervalId = null;
+    const state = {
+      tab: "kids",
+      index: 0,
+      score: Number(localStorage.getItem("bg_score") || 0),
+      lifelines5050: Number(localStorage.getItem("bg_5050") ?? 3),
+      eliminated: [],
+      answered: false,
+      selected: null
+    };
 
     const tabsEl = document.getElementById("tabs");
-    const metaEl = document.getElementById("meta");
-    const promptEl = document.getElementById("prompt");
-    const answerEl = document.getElementById("answer");
-    const timerEl = document.getElementById("timer");
-    const timerBtn = document.getElementById("startTimer");
+    const contentEl = document.getElementById("content");
+    const scoreBoxEl = document.getElementById("scoreBox");
+
+    function saveStats() {
+      localStorage.setItem("bg_score", String(state.score));
+      localStorage.setItem("bg_5050", String(state.lifelines5050));
+      scoreBoxEl.textContent = `Счёт: ${state.score} • 50/50: ${state.lifelines5050}`;
+    }
 
     function renderTabs() {
       tabsEl.innerHTML = "";
-      Object.entries(DATA).forEach(([key, cfg]) => {
-        const btn = document.createElement("button");
-        btn.className = "tab" + (key === currentMode ? " active" : "");
-        btn.textContent = cfg.title;
-        btn.onclick = () => {
+      Object.entries(DB).forEach(([key, sec]) => {
+        const b = document.createElement("button");
+        b.className = "tab" + (key === state.tab ? " active" : "");
+        b.textContent = sec.title;
+        b.onclick = () => {
           haptic();
-          currentMode = key;
-          index = 0;
-          resetTimer();
+          state.tab = key;
+          state.index = 0;
+          state.eliminated = [];
+          state.answered = false;
+          state.selected = null;
           renderTabs();
-          renderCard();
+          render();
         };
-        tabsEl.appendChild(btn);
+        tabsEl.appendChild(b);
       });
     }
 
-    function renderCard() {
-      const list = DATA[currentMode].items;
-      const item = list[index % list.length];
-      metaEl.textContent = `${item.meta} • ${(index % list.length) + 1}/${list.length}`;
-      promptEl.textContent = item.prompt;
-      answerEl.textContent = item.answer;
-      answerEl.classList.remove("show");
-      timerBtn.style.display = currentMode === "gestures" ? "block" : "none";
-    }
+    function renderQuiz(sec) {
+      const item = sec.items[state.index % sec.items.length];
+      const num = (state.index % sec.items.length) + 1;
 
-    function resetTimer() {
-      clearInterval(intervalId);
-      intervalId = null;
-      seconds = 60;
-      timerEl.textContent = currentMode === "gestures" ? "01:00" : "";
-    }
+      contentEl.innerHTML = `
+        <div class="meta">
+          <span>${sec.title} • Вопрос ${num} из ${sec.items.length}</span>
+          <span>Метод исключения</span>
+        </div>
+        <p class="question">${item.q}</p>
+        <div class="options" id="opts"></div>
+        <div class="feedback ${state.answered ? "show" : ""}" id="fb"></div>
+        <div class="actions">
+          <button class="btn secondary" id="btn5050" ${state.answered || state.lifelines5050 <= 0 || state.eliminated.length > 0 ? "disabled" : ""}>
+            50:50 (${state.lifelines5050})
+          </button>
+          <button class="btn" id="btnNext">Следующий вопрос</button>
+        </div>
+      `;
 
-    document.getElementById("toggleAnswer").onclick = () => {
-      haptic();
-      answerEl.classList.toggle("show");
-    };
-
-    document.getElementById("nextItem").onclick = () => {
-      haptic();
-      index += 1;
-      resetTimer();
-      renderCard();
-    };
-
-    timerBtn.onclick = () => {
-      haptic();
-      resetTimer();
-      intervalId = setInterval(() => {
-        seconds -= 1;
-        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-        const s = String(seconds % 60).padStart(2, "0");
-        timerEl.textContent = `${m}:${s}`;
-        if (seconds <= 0) {
-          clearInterval(intervalId);
-          timerEl.textContent = "Время вышло!";
-          tg?.HapticFeedback?.notificationOccurred("warning");
+      const optsEl = document.getElementById("opts");
+      item.options.forEach((text, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt";
+        if (state.eliminated.includes(i)) btn.classList.add("eliminated");
+        if (state.answered) {
+          if (i === item.correct) btn.classList.add("correct");
+          else if (i === state.selected) btn.classList.add("wrong");
         }
-      }, 1000);
-    };
+        btn.textContent = `${["А", "Б", "В", "Г"][i]}. ${text}`;
+        btn.onclick = () => {
+          if (state.answered || state.eliminated.includes(i)) return;
+          state.answered = true;
+          state.selected = i;
+          const fb = document.getElementById("fb");
+          if (i === item.correct) {
+            state.score += 1;
+            haptic("success");
+            fb.innerHTML = `<strong>Верно!</strong> ${item.note}`;
+          } else {
+            haptic("warning");
+            fb.innerHTML = `<strong>Неверно.</strong> Правильный ответ: <strong>${item.options[item.correct]}</strong>. ${item.note}`;
+          }
+          saveStats();
+          renderQuiz(sec);
+        };
+        optsEl.appendChild(btn);
+      });
 
+      if (state.answered) {
+        const fb = document.getElementById("fb");
+        fb.classList.add("show");
+        fb.innerHTML = state.selected === item.correct
+          ? `<strong>Верно!</strong> ${item.note}`
+          : `<strong>Ответ:</strong> ${item.options[item.correct]}. ${item.note}`;
+      }
+
+      document.getElementById("btn5050").onclick = () => {
+        if (state.lifelines5050 <= 0 || state.answered) return;
+        const wrongIndices = [0, 1, 2, 3].filter(i => i !== item.correct);
+        while (wrongIndices.length > 2) {
+          wrongIndices.splice(Math.floor(Math.random() * wrongIndices.length), 1);
+        }
+        state.eliminated = wrongIndices;
+        state.lifelines5050 -= 1;
+        haptic();
+        saveStats();
+        renderQuiz(sec);
+      };
+
+      document.getElementById("btnNext").onclick = () => {
+        haptic();
+        state.index += 1;
+        state.eliminated = [];
+        state.answered = false;
+        state.selected = null;
+        renderQuiz(sec);
+      };
+    }
+
+    function renderArticles(sec) {
+      contentEl.innerHTML = `<div class="article-list">${
+        sec.items.map(a => `
+          <article class="article">
+            <div class="tag">${a.tag}</div>
+            <h3>${a.title}</h3>
+            <p>${a.body}</p>
+            <ul class="facts">${a.facts.map(f => `<li>${f}</li>`).join("")}</ul>
+          </article>
+        `).join("")
+      }</div>`;
+    }
+
+    function render() {
+      const sec = DB[state.tab];
+      if (sec.type === "quiz") renderQuiz(sec);
+      else renderArticles(sec);
+    }
+
+    saveStats();
     renderTabs();
-    renderCard();
+    render();
   </script>
 </body>
 </html>
