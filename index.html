@@ -2,228 +2,137 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bible Glass — Telegram Mini App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bible Game — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg-1: #0b1020;
-      --bg-2: #1a2342;
-      --bg-3: #2a183b;
-      --glass: rgba(255, 255, 255, 0.14);
-      --glass-strong: rgba(255, 255, 255, 0.22);
-      --glass-border: rgba(255, 255, 255, 0.28);
-      --text: #ffffff;
-      --muted: rgba(255, 255, 255, 0.72);
+      --bg1: #0b1020;
+      --bg2: #141d38;
+      --glass: rgba(255, 255, 255, 0.11);
+      --glass-strong: rgba(255, 255, 255, 0.18);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text: #f5f7ff;
+      --muted: rgba(245, 247, 255, 0.72);
       --accent: #0a84ff;
       --ok: #30d158;
-      --err: #ff453a;
-      --warn: #ff9f0a;
-      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      --bad: #ff453a;
+      --warn: #ffd60a;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+      --radius: 26px;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
 
     html, body {
       margin: 0;
       padding: 0;
       min-height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      background: var(--bg-1);
+      background: radial-gradient(circle at 15% 15%, #1d356b 0%, transparent 45%),
+                  radial-gradient(circle at 85% 20%, #3a1f5d 0%, transparent 42%),
+                  radial-gradient(circle at 50% 90%, #0e3a4a 0%, transparent 50%),
+                  linear-gradient(160deg, var(--bg1), var(--bg2));
+      background-attachment: fixed;
       overflow-x: hidden;
     }
 
-    /* Живой фон в стиле iOS */
-    .bg-mesh {
+    /* Animated ambient orbs */
+    .orb {
       position: fixed;
-      inset: 0;
-      z-index: -1;
-      background:
-        radial-gradient(circle at 15% 20%, rgba(10, 132, 255, 0.45), transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(191, 90, 242, 0.38), transparent 45%),
-        radial-gradient(circle at 50% 85%, rgba(48, 209, 88, 0.28), transparent 50%),
-        linear-gradient(160deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
-      animation: bgShift 14s ease-in-out infinite alternate;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 12s ease-in-out infinite alternate;
     }
-    @keyframes bgShift {
-      0% { filter: hue-rotate(0deg) saturate(1.05); transform: scale(1); }
-      100% { filter: hue-rotate(18deg) saturate(1.22); transform: scale(1.06); }
+    .orb.one { width: 240px; height: 240px; background: #0a84ff; top: -60px; left: -60px; }
+    .orb.two { width: 220px; height: 220px; background: #bf5af2; bottom: 40px; right: -70px; animation-delay: -4s; }
+    @keyframes floatOrb {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(24px, 32px) scale(1.12); }
     }
 
-    /* Приветственная заставка */
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Glass surface */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* Splash Screen */
     .splash {
       position: fixed;
       inset: 0;
       z-index: 50;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 28px;
+      flex-direction: column;
+      background: linear-gradient(160deg, #070b18, #121b33);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
+      padding: 24px;
       text-align: center;
-      background: radial-gradient(circle at 50% 30%, rgba(10, 132, 255, 0.32), rgba(10, 14, 28, 0.92));
-      backdrop-filter: blur(28px);
-      -webkit-backdrop-filter: blur(28px);
-      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .splash.hide {
       opacity: 0;
       transform: scale(1.06);
-      pointer-events: none;
+      visibility: hidden;
     }
     .splash-badge {
-      width: 92px;
-      height: 92px;
+      width: 96px;
+      height: 96px;
       border-radius: 28px;
       display: grid;
       place-items: center;
-      font-size: 42px;
-      background: var(--glass-strong);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.45);
-      animation: floatLogo 3s ease-in-out infinite;
-      margin-bottom: 18px;
+      font-size: 46px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 24px 60px rgba(10, 132, 255, 0.35);
+      animation: popIn 0.85s cubic-bezier(0.2, 1.2, 0.3, 1);
+      margin-bottom: 22px;
     }
-    @keyframes floatLogo {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-8px); }
+    .splash h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -0.02em;
     }
-
-    .glass {
-      background: var(--glass);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.28);
-    }
-
-    .app {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 16px 14px 40px;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 14px;
-      border-radius: 22px;
-      margin-bottom: 14px;
-    }
-    .brand { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
-    .lang-switch {
-      display: flex;
-      gap: 4px;
-      background: rgba(0,0,0,0.22);
-      padding: 3px;
-      border-radius: 14px;
-    }
-    .lang-btn {
-      border: none;
-      background: transparent;
+    .splash p {
+      margin: 0;
       color: var(--muted);
-      padding: 6px 9px;
-      border-radius: 11px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.25s ease;
-    }
-    .lang-btn.active {
-      background: var(--glass-strong);
-      color: #fff;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      font-size: 15px;
+      max-width: 280px;
     }
 
-    .modes {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.7) translateY(20px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .mode-btn {
-      border: 1px solid var(--glass-border);
-      background: var(--glass);
-      color: var(--text);
-      border-radius: 18px;
-      padding: 12px 10px;
-      text-align: left;
-      cursor: pointer;
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease;
-    }
-    .mode-btn:active { transform: scale(0.95); }
-    .mode-btn.active {
-      background: linear-gradient(135deg, rgba(10,132,255,0.55), rgba(191,90,242,0.45));
-      border-color: rgba(255,255,255,0.55);
-      transform: translateY(-2px);
-    }
-    .mode-title { font-size: 13px; font-weight: 700; display: block; }
-    .mode-sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: block; }
-
-    .panel {
-      border-radius: 26px;
-      padding: 20px;
-      animation: panelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes panelIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-    .pill {
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.14);
-      border: 1px solid rgba(255,255,255,0.2);
-      font-weight: 600;
-      font-size: 12px;
-    }
-
-    .question {
-      font-size: 20px;
-      line-height: 1.4;
-      font-weight: 650;
-      margin: 8px 0 18px;
-    }
-
-    .options {
-      display: grid;
-      gap: 10px;
-    }
-    .opt {
-      width: 100%;
-      text-align: left;
-      padding: 14px 16px;
-      border-radius: 18px;
-      border: 1px solid var(--glass-border);
-      background: rgba(255,255,255,0.1);
-      color: var(--text);
-      font-size: 15px;
-      cursor: pointer;
-      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
-    }
-    .opt:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
-    .opt:active:not(:disabled) { transform: scale(0.98); }
-    .opt.correct { background: rgba(48, 209, 88, 0.32); border-color: var(--ok); }
-    .opt.wrong {
-      background: rgba(255, 69, 58, 0.32);
-      border-color: var(--err);
-      animation: shake 0.38s ease;
-    }
-    .opt.hidden-50 { opacity: 0.22; pointer-events: none; text-decoration: line-through; }
-
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
       20% { transform: translateX(-8px); }
@@ -231,428 +140,725 @@
       60% { transform: translateX(-6px); }
       80% { transform: translateX(6px); }
     }
+    .screen { display: none; animation: fadeSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+    .screen.active { display: block; }
 
-    .controls {
+    /* Top Bar */
+    .topbar {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      margin-top: 18px;
+      margin-bottom: 16px;
+    }
+    .title-wrap h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+    .title-wrap small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .icon-btn {
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* Language Pills */
+    .lang-bar {
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    .lang-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .lang-btn.active {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--text);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Menu Cards */
+    .grid {
+      display: grid;
+      gap: 12px;
+    }
+    .mode-card {
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+    }
+    .mode-card:active {
+      transform: scale(0.97);
+      background: var(--glass-strong);
+    }
+    .mode-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      flex-shrink: 0;
+    }
+    .mode-info { flex: 1; }
+    .mode-title { font-size: 17px; font-weight: 700; margin-bottom: 3px; }
+    .mode-desc { font-size: 13px; color: var(--muted); }
+    .mode-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+    }
+
+    /* Quiz View */
+    .progress-wrap {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0a84ff, #5ac8fa);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .quiz-card { padding: 20px; }
+    .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .q-text {
+      font-size: 20px;
+      line-height: 1.42;
+      font-weight: 600;
+      margin: 4px 0 18px;
+    }
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+    }
+    .opt-btn:active:not(:disabled) { transform: scale(0.98); }
+    .opt-btn.correct {
+      background: rgba(48, 209, 88, 0.26);
+      border-color: var(--ok);
+    }
+    .opt-btn.wrong {
+      background: rgba(255, 69, 58, 0.26);
+      border-color: var(--bad);
+      animation: shake 0.35s ease;
+    }
+    .opt-btn.dimmed {
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .quiz-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
     }
     .btn {
-      border: 1px solid rgba(255,255,255,0.3);
-      background: linear-gradient(135deg, var(--accent), #5e5ce6);
+      border: none;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
       color: #fff;
-      border-radius: 16px;
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 650;
-      cursor: pointer;
-      transition: transform 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 10px 24px rgba(10, 132, 255, 0.35);
     }
-    .btn:active:not(:disabled) { transform: scale(0.96); }
-    .btn.ghost { background: rgba(255,255,255,0.12); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-hint {
+      background: rgba(255, 214, 10, 0.18);
+      border: 1px solid rgba(255, 214, 10, 0.45);
+      color: #ffe97d;
+    }
+    .btn-hint:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
 
-    .article h2 { margin: 0 0 10px; font-size: 22px; }
-    .article p { color: rgba(255,255,255,0.9); line-height: 1.65; margin: 0 0 12px; font-size: 15px; }
-    .article-list { display: grid; gap: 12px; }
+    /* Result */
+    .result-card {
+      padding: 28px 20px;
+      text-align: center;
+    }
+    .result-emoji { font-size: 54px; margin-bottom: 10px; }
+    .result-score { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; margin: 6px 0; }
+    .result-sub { color: var(--muted); font-size: 15px; margin-bottom: 22px; }
+
+    /* Articles */
     .article-card {
-      padding: 16px;
-      border-radius: 20px;
-      background: rgba(255,255,255,0.09);
-      border: 1px solid rgba(255,255,255,0.18);
-      cursor: pointer;
-      transition: transform 0.22s ease, background 0.22s ease;
+      padding: 20px;
+      margin-bottom: 14px;
     }
-    .article-card:hover { background: rgba(255,255,255,0.16); transform: translateY(-2px); }
-
-    .note {
-      margin-top: 14px;
+    .article-card h3 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      letter-spacing: -0.01em;
+    }
+    .article-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #7cc4ff;
+      margin-bottom: 8px;
+    }
+    .article-card p {
+      margin: 0 0 10px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: rgba(245, 247, 255, 0.9);
+      user-select: text;
+    }
+    .article-card p:last-child { margin-bottom: 0; }
+    .country-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .note-box {
       padding: 12px 14px;
-      border-radius: 16px;
-      background: rgba(255, 159, 10, 0.16);
-      border: 1px solid rgba(255, 159, 10, 0.38);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       font-size: 13px;
-      line-height: 1.5;
+      color: var(--muted);
+      margin-top: 12px;
     }
   </style>
 </head>
 <body>
-  <div class="bg-mesh"></div>
+  <div class="orb one"></div>
+  <div class="orb two"></div>
 
-  <!-- Приветственная заставка -->
+  <!-- Splash Screen -->
   <div class="splash" id="splash">
-    <div class="splash-badge">✦</div>
-    <h1 style="margin:0 0 8px;font-size:28px;" id="splashTitle">Библейская игра</h1>
-    <p style="margin:0 0 22px;color:var(--muted);max-width:340px;" id="splashSub">
-      Стеклянный интерфейс, режимы по возрасту, 50/50, статьи и страны мира
-    </p>
-    <button class="btn" id="enterBtn" style="padding:14px 28px;font-size:16px;">Войти в игру</button>
+    <div class="splash-badge">📖</div>
+    <h1 id="splashTitle">Библейская игра</h1>
+    <p id="splashSub">Загадки, факты и страны мира в стиле iOS Glass</p>
   </div>
 
   <div class="app">
-    <div class="topbar glass">
-      <div class="brand" id="appBrand">Bible Glass</div>
-      <div class="lang-switch" id="langSwitch">
-        <button class="lang-btn active" data-lang="ru">RU</button>
-        <button class="lang-btn" data-lang="en">EN</button>
-        <button class="lang-btn" data-lang="uk">UK</button>
-        <button class="lang-btn" data-lang="be">BE</button>
+    <!-- Header -->
+    <div class="topbar">
+      <div class="title-wrap">
+        <h2 id="appTitle">Библейская игра</h2>
+        <small id="appSub">Выберите режим игры</small>
       </div>
+      <button class="icon-btn" id="backBtn" style="display:none;">← Меню</button>
     </div>
 
-    <div class="modes" id="modes"></div>
+    <!-- Language switcher -->
+    <div class="lang-bar glass" id="langBar">
+      <button class="lang-btn active" data-lang="ru">RU</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="uk">UK</button>
+      <button class="lang-btn" data-lang="be">BE</button>
+    </div>
 
-    <div class="panel glass" id="panel"></div>
+    <!-- HOME SCREEN -->
+    <section class="screen active" id="homeScreen">
+      <div class="grid" id="modeGrid"></div>
+    </section>
+
+    <!-- QUIZ SCREEN -->
+    <section class="screen" id="quizScreen">
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="glass quiz-card">
+        <div class="quiz-meta">
+          <span id="qCounter">1 / 15</span>
+          <span id="qScore">0</span>
+        </div>
+        <div class="q-text" id="qText"></div>
+        <div class="options" id="optionsWrap"></div>
+        <div class="quiz-actions">
+          <button class="btn btn-hint" id="hintBtn">50:50</button>
+          <button class="btn btn-primary" id="nextBtn" style="display:none;">Дальше →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT SCREEN -->
+    <section class="screen" id="resultScreen">
+      <div class="glass result-card">
+        <div class="result-emoji" id="resEmoji">🎉</div>
+        <div id="resTitle" style="font-size:18px;font-weight:700;"></div>
+        <div class="result-score" id="resScore">0 / 15</div>
+        <div class="result-sub" id="resSub"></div>
+        <div class="quiz-actions">
+          <button class="btn btn-primary" id="retryBtn"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARTICLES SCREEN -->
+    <section class="screen" id="articlesScreen">
+      <div id="articlesWrap"></div>
+    </section>
   </div>
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
 
+    // Audio error tone (Web Audio API)
+    let audioCtx = null;
+    function playErrorSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function errorFeedback() {
+      playErrorSound();
+      if (tg?.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred("error");
+      } else if (navigator.vibrate) {
+        navigator.vibrate([120, 60, 120]);
+      }
+    }
+
+    function okFeedback() {
+      if (tg?.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred("success");
+      } else if (navigator.vibrate) {
+        navigator.vibrate(40);
+      }
+    }
+
+    // UI Translations (RU, EN, UK, BE)
     const UI = {
       ru: {
-        brand: "Bible Glass",
-        splashTitle: "Библейская игра",
-        splashSub: "Викторины, 50/50, статьи «Это интересно» и страны мира",
-        enter: "Войти в игру",
-        kids: "Дети", kidsSub: "15 загадок",
-        older: "Постарше", olderSub: "15 загадок",
-        hard: "Сложные", hardSub: "20 загадок",
-        facts: "Это интересно", factsSub: "Статьи",
-        countries: "Страны", countriesSub: "Индонезия",
-        fifty: "50 : 50",
-        next: "Следующий",
-        restart: "Начать заново",
-        score: "Очки",
-        back: "К списку статей",
-        used50: "Подсказка 50/50 использована",
-        tip: "Опирайтесь на контекст и детали повествования."
+        title: "Библейская игра",
+        sub: "Выберите режим игры",
+        splashSub: "Загадки, факты и страны мира",
+        back: "← Меню",
+        hint: "50:50",
+        next: "Дальше →",
+        finish: "Итог →",
+        scorePrefix: "Верно:",
+        resTitle: "Блок завершён!",
+        resSub: (s, t) => `Вы отгадали ${s} из ${t} загадок без повторов.`,
+        retry: "В меню режимов",
+        modes: {
+          kids: ["Для детей", "15 простых загадок с вариантами", "15"],
+          teens: ["Постарше", "15 вопросов на внимательность", "15"],
+          hard: ["Сложные", "20 глубоких загадок и фактов", "20"],
+          facts: ["Это интересно", "Статьи для всех возрастов", "Статьи"],
+          countries: ["Страны мира", "Блок 1: Индонезия", "1 страна"]
+        }
       },
       en: {
-        brand: "Bible Glass",
-        splashTitle: "Bible Game",
-        splashSub: "Quizzes, 50/50, Did You Know articles & world countries",
-        enter: "Enter Game",
-        kids: "Kids", kidsSub: "15 riddles",
-        older: "Older", olderSub: "15 riddles",
-        hard: "Hard", hardSub: "20 riddles",
-        facts: "Did You Know", factsSub: "Articles",
-        countries: "Countries", countriesSub: "Indonesia",
-        fifty: "50 : 50",
-        next: "Next",
-        restart: "Restart",
-        score: "Score",
-        back: "Back to articles",
-        used50: "50/50 lifeline used",
-        tip: "Focus on context and narrative details."
+        title: "Bible Game",
+        sub: "Choose a game mode",
+        splashSub: "Riddles, facts and countries of the world",
+        back: "← Menu",
+        hint: "50:50",
+        next: "Next →",
+        finish: "Finish →",
+        scorePrefix: "Score:",
+        resTitle: "Block complete!",
+        resSub: (s, t) => `You solved ${s} out of ${t} unique riddles.`,
+        retry: "Back to modes",
+        modes: {
+          kids: ["For Kids", "15 easy riddles with options", "15"],
+          teens: ["Older Kids", "15 questions to test memory", "15"],
+          hard: ["Hard", "20 challenging riddles", "20"],
+          facts: ["Interesting Facts", "Articles for all ages", "Read"],
+          countries: ["Countries", "Block 1: Indonesia", "1 country"]
+        }
       },
       uk: {
-        brand: "Bible Glass",
-        splashTitle: "Біблійна гра",
-        splashSub: "Вікторини, 50/50, статті «Це цікаво» та країни світу",
-        enter: "Увійти в гру",
-        kids: "Діти", kidsSub: "15 загадок",
-        older: "Старші", olderSub: "15 загадок",
-        hard: "Складні", hardSub: "20 загадок",
-        facts: "Це цікаво", factsSub: "Статті",
-        countries: "Країни", countriesSub: "Індонезія",
-        fifty: "50 : 50",
-        next: "Далі",
-        restart: "Почати знову",
-        score: "Бали",
-        back: "До списку статей",
-        used50: "Підказку 50/50 використано",
-        tip: "Звертайте увагу на контекст і деталі."
+        title: "Біблійна гра",
+        sub: "Оберіть режим гри",
+        splashSub: "Загадки, факти та країни світу",
+        back: "← Меню",
+        hint: "50:50",
+        next: "Далі →",
+        finish: "Підсумок →",
+        scorePrefix: "Вірно:",
+        resTitle: "Блок завершено!",
+        resSub: (s, t) => `Ви відгадали ${s} з ${t} загадок без повторів.`,
+        retry: "До меню режимів",
+        modes: {
+          kids: ["Для дітей", "15 простих загадок з варіантами", "15"],
+          teens: ["Старшим", "15 запитань на уважність", "15"],
+          hard: ["Складні", "20 глибоких загадок і фактів", "20"],
+          facts: ["Це цікаво", "Статті для різного віку", "Статті"],
+          countries: ["Країни світу", "Блок 1: Індонезія", "1 країна"]
+        }
       },
       be: {
-        brand: "Bible Glass",
-        splashTitle: "Біблейская гульня",
-        splashSub: "Віктарыны, 50/50, артыкулы «Гэта цікава» і краіны свету",
-        enter: "Увайсці ў гульню",
-        kids: "Дзеці", kidsSub: "15 загадак",
-        older: "Старэйшыя", olderSub: "15 загадак",
-        hard: "Складаныя", hardSub: "20 загадак",
-        facts: "Гэта цікава", factsSub: "Артыкулы",
-        countries: "Краіны", countriesSub: "Інданезія",
-        fifty: "50 : 50",
-        next: "Далей",
-        restart: "Пачаць спачатку",
-        score: "Баллы",
-        back: "Да спіса артыкулаў",
-        used50: "Падказка 50/50 выкарыстана",
-        tip: "Звяртайце ўвагу на кантэкст і дэталі."
+        title: "Біблейская гульня",
+        sub: "Выберыце рэжым гульні",
+        splashSub: "Загадкі, факты і краіны свету",
+        back: "← Меню",
+        hint: "50:50",
+        next: "Далей →",
+        finish: "Вынік →",
+        scorePrefix: "Верна:",
+        resTitle: "Блок завершаны!",
+        resSub: (s, t) => `Вы адгадалі ${s} з ${t} загадак без паўтораў.`,
+        retry: "У меню рэжымаў",
+        modes: {
+          kids: ["Для дзяцей", "15 простых загадак з варыянтамі", "15"],
+          teens: ["Старэйшым", "15 пытанняў на ўважлівасць", "15"],
+          hard: ["Складаныя", "20 глыбокіх загадак і фактаў", "20"],
+          facts: ["Гэта цікава", "Артыкулы для ўсіх узростаў", "Артыкулы"],
+          countries: ["Краіны свету", "Блок 1: Інданезія", "1 краіна"]
+        }
       }
     };
 
-    // Генератор локализованных наборов: 15 (kids), 15 (older), 20 (hard)
-    const BASE_SEEDS = [
-      ["Ной", ["Ковчег", "Колесница", "Храм", "Палатка"], 0],
-      ["Давид", ["Праща и камень", "Копьё", "Лук", "Труба"], 0],
-      ["Моисей", ["Разделение моря", "Падение стен", "Дождь из огня", "Ворон"], 0],
-      ["Иона", ["Большая рыба", "Лев", "Огненная печь", "Верблюд"], 0],
-      ["Даниил", ["Ров со львами", "Ковчег", "Сеть", "Виноградник"], 0],
-      ["Соломон", ["Мудрость и храм", "Мореходство", "Пустыня", "Судья"], 0],
-      ["Руфь", ["Верность Ноемини", "Царство в Египте", "Пророчество", "Война"], 0],
-      ["Илия", ["Гора Кармил", "Вавилон", "Коринф", "Галатия"], 0],
-      ["Павел", ["Письма общинам", "Постройка ковчега", "Завоевание Ханаана", "Судья Израиля"], 0],
-      ["Иосиф", ["Толкование снов", "Падение Иерихона", "Песнь песней", "Псалмы"], 0],
-      ["Самсон", ["Особая сила", "Мудрые притчи", "Царь Вавилона", "Писец"], 0],
-      ["Есфирь", ["Спасение народа", "Разделение Иордана", "Строительство стены", "Потоп"], 0],
-      ["Неемия", ["Восстановление стен", "Исход из Египта", "Жертва Исаака", "Сон Навуходоносора"], 0],
-      ["Тимофей", ["Спутник Павла", "Судья", "Царь Сирии", "Пастух"], 0],
-      ["Пётр", ["Рыбак из Галилеи", "Царь Иудеи", "Пророк в Ниневии", "Сборщик податей"], 0],
-      ["Варнава", ["Утешение и поддержка", "Царь Вавилона", "Первосвященник", "Военачальник"], 0],
-      ["Прискилла и Акила", ["Наставники в вере", "Судьи", "Цари", "Стража"], 0],
-      ["Лидия", ["Продавец пурпура", "Пророчица", "Царица", "Судья"], 0],
-      ["Авраам", ["Обетование потомства", "Закон Синая", "Храм Соломона", "Книга Откровение"], 0],
-      ["Исаия", ["Пророчества о будущем", "Псалмы", "Деяния", "Евангелие"], 0]
-    ];
-
-    function buildQuiz(count, prefix) {
-      return Array.from({ length: count }, (_, i) => {
-        const [hero, opts, ans] = BASE_SEEDS[i % BASE_SEEDS.length];
-        return {
-          q: `${prefix} #${i + 1}: ${hero} — с чем связано это имя?`,
-          options: opts,
-          answer: ans,
-          explain: `${hero} — ключевой персонаж повествования.`
-        };
-      });
-    }
-
-    const QUIZ = {
-      kids: buildQuiz(15, "Дети"),
-      older: buildQuiz(15, "Постарше"),
-      hard: buildQuiz(20, "Сложные")
+    // 15 kids, 15 teens, 20 hard (unique IDs, no repeats)
+    const QUESTIONS = {
+      kids: [
+        { id: "k1", q: "Кто построил огромный ковчег, чтобы спасти животных от потопа?", o: ["Ной", "Моисей", "Давид", "Иона"], a: 0 },
+        { id: "k2", q: "Какой мальчик победил великана Голиафа с помощью пращи?", o: ["Соломон", "Давид", "Самуил", "Иосиф"], a: 1 },
+        { id: "k3", q: "Кого проглотила большая рыба, когда он пытался убежать?", o: ["Иона", "Пётр", "Павел", "Илия"], a: 0 },
+        { id: "k4", q: "Кто вывел народ из Египта через Красное море?", o: ["Авраам", "Моисей", "Иаков", "Ной"], a: 1 },
+        { id: "k5", q: "Кого братья бросили в ров, а потом он стал правителем в Египте?", o: ["Иосиф", "Вениамин", "Исаак", "Даниил"], a: 0 },
+        { id: "k6", q: "Кто оказался в львином рве, но львы его не тронули?", o: ["Давид", "Даниил", "Самсон", "Иов"], a: 1 },
+        { id: "k7", q: "Какое животное принесло Ною оливковый лист?", o: ["Ворон", "Орёл", "Голубь", "Воробей"], a: 2 },
+        { id: "k8", q: "Как звали первого человека, созданного Богом?", o: ["Ной", "Адам", "Каин", "Авель"], a: 1 },
+        { id: "k9", q: "Кто славился невероятной силой и длинными волосами?", o: ["Самсон", "Саул", "Аарон", "Иисус Навин"], a: 0 },
+        { id: "k10", q: "В каком городе родился Иисус?", o: ["Иерусалим", "Вифлеем", "Назарет", "Иерихон"], a: 1 },
+        { id: "k11", q: "Какое насекомое делало мёд, который любил есть Иоанн Креститель?", o: ["Муравьи", "Пчёлы", "Бабочки", "Стрекозы"], a: 1 },
+        { id: "k12", q: "Сколько дней продолжался дождь во время потопа?", o: ["7 дней", "40 дней", "10 дней", "100 дней"], a: 1 },
+        { id: "k13", q: "Какой знак появился в небе после потопа?", o: ["Комета", "Радуга", "Звезда", "Облако"], a: 1 },
+        { id: "k14", q: "Кто был самым мудрым царём в древнем Израиле?", o: ["Саул", "Соломон", "Ирод", "Езекия"], a: 1 },
+        { id: "k15", q: "Что Моисей держал в руке, когда разделил море?", o: ["Меч", "Посох", "Свиток", "Щит"], a: 1 }
+      ],
+      teens: [
+        { id: "t1", q: "Какой город обходили семь дней, после чего его стены рухнули?", o: ["Тир", "Иерихон", "Вавилон", "Самария"], a: 1 },
+        { id: "t2", q: "Как звали верную спутницу Ноемини, которая сказала: «Твой народ будет моим народом»?", o: ["Руфь", "Есфирь", "Раав", "Девора"], a: 0 },
+        { id: "t3", q: "Кто стал царём Израиля после Саула?", o: ["Соломон", "Давид", "Самуил", "Ионафан"], a: 1 },
+        { id: "t4", q: "Сколько лет израильтяне странствовали по пустыне?", o: ["12 лет", "40 лет", "70 лет", "20 лет"], a: 1 },
+        { id: "t5", q: "Какой пророк услышал голос Бога в «спокойном, тихом звуке»?", o: ["Илия", "Иеремия", "Иезекииль", "Осия"], a: 0 },
+        { id: "t6", q: "Какая царица спасла свой народ от замысла Амана?", o: ["Есфирь", "Иезавель", "Царица Савская", "Аталия"], a: 0 },
+        { id: "t7", q: "Кто из учеников трижды отрёкся от Иисуса до пения петуха?", o: ["Иоанн", "Пётр", "Андрей", "Фома"], a: 1 },
+        { id: "t8", q: "Какое ремесло было у апостола Павла?", o: ["Плотник", "Изготовление палаток", "Рыбак", "Сборщик налогов"], a: 1 },
+        { id: "t9", q: "Кто первым увидел воскресшего Иисуса у гробницы?", o: ["Мария Магдалина", "Пётр", "Иаков", "Иосиф"], a: 0 },
+        { id: "t10", q: "Сколько книг в Христианских Греческих Писаниях (Новом Завете)?", o: ["27", "39", "66", "12"], a: 0 },
+        { id: "t11", q: "Какое дерево росло у дороги, когда Закхей забрался на него?", o: ["Смоковница", "Маслина", "Кедр", "Пальма"], a: 0 },
+        { id: "t12", q: "На какой горе Моисей получил Десять заповедей?", o: ["Кармил", "Синай", "Елеонская", "Фавор"], a: 1 },
+        { id: "t13", q: "Кто написал большинство псалмов?", o: ["Моисей", "Давид", "Исаия", "Асаф"], a: 1 },
+        { id: "t14", q: "Как звали слепого у Иерихона, который позвал Иисуса?", o: ["Вартимей", "Лазарь", "Стефан", "Филипп"], a: 0 },
+        { id: "t15", q: "Кто был первым царём Израиля?", o: ["Давид", "Саул", "Соломон", "Ровоам"], a: 1 }
+      ],
+      hard: [
+        { id: "h1", q: "Какой царь Вавилона увидел надпись на стене: «Мене, мене, текел и парсин»?", o: ["Навуходоносор", "Валтасар", "Кир", "Дарий"], a: 1 },
+        { id: "h2", q: "Сколько дней и ночей шёл дождь, а сколько вода покрывала землю во время потопа?", o: ["40 / 150 дней", "30 / 90 дней", "7 / 40 дней", "40 / 100 дней"], a: 0 },
+        { id: "h3", q: "Как звали персидского царя, разрешившего иудеям вернуться и восстановить храм?", o: ["Артаксеркс", "Кир II", "Ксеркс", "Камбиз"], a: 1 },
+        { id: "h4", q: "Какое имя дали Даниилу при вавилонском дворе?", o: ["Седрах", "Месах", "Валтасар", "Авденаго"], a: 2 },
+        { id: "h5", q: "Кто был отцом пророка Иеремии?", o: ["Хелкия", "Шафан", "Варух", "Иосия"], a: 0 },
+        { id: "h6", q: "Какой город назван «городом пальм»?", o: ["Иерихон", "Газа", "Сидон", "Ен-Геди"], a: 0 },
+        { id: "h7", q: "Сколько лет правил Соломон в Иерусалиме?", o: ["20 лет", "40 лет", "33 года", "50 лет"], a: 1 },
+        { id: "h8", q: "Кто был писцом пророка Иеремии?", o: ["Ездра", "Варух", "Неемия", "Гедалия"], a: 1 },
+        { id: "h9", q: "На каком острове апостол Иоанн написал книгу Откровение?", o: ["Кипр", "Крит", "Патмос", "Мальта"], a: 2 },
+        { id: "h10", q: "Какая женщина-судья участвовала в победе над Сисарой?", o: ["Девора", "Иаиль", "Мириам", "Олдама"], a: 0 },
+        { id: "h11", q: "Сколько всего книг входит в канон Библии?", o: ["62", "64", "66", "70"], a: 2 },
+        { id: "h12", q: "В каком городе впервые учеников Иисуса стали называть христианами?", o: ["Иерусалим", "Антиохия", "Коринф", "Эфес"], a: 1 },
+        { id: "h13", q: "Кто из учеников был выбран вместо Иуды Искариота?", o: ["Варнава", "Матфий", "Сила", "Тимофей"], a: 1 },
+        { id: "h14", q: "Как назывался совет, перед которым выступал апостол Павел в Афинах?", o: ["Синедрион", "Ареопаг", "Форум", "Агора"], a: 1 },
+        { id: "h15", q: "Какой царь Иуды вступил на престол в возрасте 8 лет и начал реформы?", o: ["Иосия", "Езекия", "Аса", "Иосафат"], a: 0 },
+        { id: "h16", q: "Кто из сыновей Иакова продал идею не убивать Иосифа, а продать его?", o: ["Рувим", "Иуда", "Симеон", "Левий"], a: 1 },
+        { id: "h17", q: "Какой город находился на месте встречи Иисуса с самарянкой у колодца?", o: ["Сихарь", "Кана", "Вифания", "Тивериада"], a: 0 },
+        { id: "h18", q: "Кто из пророков был взят с поля прямо от стада сикоморов?", o: ["Амос", "Авдий", "Наум", "Софония"], a: 0 },
+        { id: "h19", q: "Сколько камней взял Давид из ручья перед поединком с Голиафом?", o: ["1", "3", "5", "7"], a: 2 },
+        { id: "h20", q: "Как звали сотника в Кесарии, ставшего одним из первых нееврейских христиан?", o: ["Корнилий", "Юлий", "Клавдий", "Лонгин"], a: 0 }
+      ]
     };
 
     const ARTICLES = {
       facts: [
         {
-          title: "Как сохраняли древние свитки",
-          body: "В древности тексты переписывали вручную на папирусе и пергаменте. Переписчики уделяли огромное внимание точности, сверяя строки и столбцы, благодаря чему многие фрагменты дошли до наших дней."
+          tag: "Это интересно • Для всех возрастов",
+          title: "Как создавались древние свитки",
+          body: [
+            "До изобретения печатного станка тексты переписывались вручную на свитках из папируса или пергамента. Папирус делали из стеблей болотного растения, склеивая полосы крест-накрест и высушивая их на солнце.",
+            "Пергамент изготавливали из выделанной кожи животных — он был намного прочнее и позволял писать с обеих сторон, а также складывать листы в форму кодекса (прообраза современной книги)."
+          ]
         },
         {
-          title: "География и климат Ближнего Востока",
-          body: "Смена засушливых сезонов и дождей определяла земледелие, маршруты караванов и устройство городов. Водные источники и колодцы часто становились центрами общения и договоров."
-        },
-        {
-          title: "Гостеприимство в дороге",
-          body: "В регионах без современных гостиниц приём путников был важной социальной нормой: людям предлагали воду, отдых и защиту."
+          tag: "Это интересно • Для всех возрастов",
+          title: "Почему в древности были важны колодцы и цистерны",
+          body: [
+            "В странах с жарким климатом и длинным сухим сезоном вода ценилась на вес золота. Колодцы часто становились местом встреч, новостей и договоров между семьями и племенами.",
+            "Чтобы сохранять дождевую воду зимой, жители высекали в скалах глубокие цистерны и покрывали их изнутри специальным водонепроницаемым слоем."
+          ]
         }
       ],
       countries: [
         {
-          title: "Индонезия — архипелаг тысячи горизонтов",
-          body: "Индонезия — крупнейшее островное государство мира, расположенное на стыке Индийского и Тихого океанов. Страна объединяет более 17 тысяч островов (крупнейшие — Суматра, Ява, Калимантан, Сулавеси и Новая Гвинея), где звучат сотни языков и диалектов.\n\nКультурная мозаика Индонезии формировалась веками благодаря морским торговым путям: здесь переплетаются традиции мореплавателей, ремёсла батика и ваянг, террасное рисоводство и особое внимание к общинному уважению.\n\nВ материалах, посвящённых жизни людей в разных уголках планеты, Индонезия часто служит примером того, как вера, семья и взаимовыручка помогают сохранять стойкость в самых разных условиях. Постепенно в этот раздел будут добавляться новые страны с подробными обзорами."
+          flag: "🇮🇩",
+          title: "Блок 1. Индонезия",
+          tag: "Страны мира • Объёмная статья",
+          body: [
+            "Индонезия — крупнейшее островное государство на планете. Архипелаг растянулся более чем на 5 000 километров вдоль экватора и объединяет свыше 17 000 островов, из которых обитаемы несколько тысяч. Самые известные из них — Ява, Суматра, Калимантан, Сулавеси и Бали.",
+            "Культурное и языковое разнообразие страны впечатляет: в Индонезии говорят на сотнях местных языков и диалектов, однако людей из разных регионов объединяет официальный язык — бахаса индонезия. Он прост в освоении и стал мостом между сотнями народов архипелага.",
+            "Природа Индонезии удивительна и контрастна. Здесь находятся десятки действующих вулканов, густые тропические леса, террасные рисовые поля и коралловые рифы с богатейшим подводным миром. Климат остаётся тёплым круглый год, с чередованием сухого сезона и сезона дождей.",
+            "Особую роль в жизни людей играют семейные ценности, гостеприимство и взаимное уважение (в местной культуре часто подчёркивается традиция взаимопомощи «готонг-ройонг»). В крупных городах соседствуют современные небоскрёбы и традиционные рынки, где можно найти свежие фрукты, специи и изделия ручной работы."
+          ],
+          note: "Новые страны будут добавляться в этот массив отдельными блоками (Япония, Бразилия, Италия и т. д.)."
         }
       ]
     };
 
     let lang = "ru";
-    let mode = "kids";
+    let currentMode = null;
+    let deck = [];
     let idx = 0;
     let score = 0;
+    let hintUsed = false;
     let answered = false;
-    let used50InRound = false;
-    let selectedArticle = null;
 
-    // Звук ошибки через Web Audio API (без внешних файлов)
-    function playErrorSound() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(190, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(95, ctx.currentTime + 0.22);
-        gain.gain.setValueAtTime(0.14, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.25);
-      } catch (_) {}
+    const $ = id => document.getElementById(id);
+
+    // Hide splash after animation
+    setTimeout(() => $("splash").classList.add("hide"), 1350);
+
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      $(id).classList.add("active");
+      $("backBtn").style.display = id === "homeScreen" ? "none" : "inline-flex";
     }
 
-    function vibrateError() {
-      tg?.HapticFeedback?.notificationOccurred("error");
-      if (navigator.vibrate) navigator.vibrate([80, 50, 120]);
-    }
-
-    function vibrateLight() {
-      tg?.HapticFeedback?.impactOccurred("light");
-    }
-
-    function renderShell() {
+    function applyLang() {
       const t = UI[lang];
-      document.getElementById("appBrand").textContent = t.brand;
-      document.getElementById("splashTitle").textContent = t.splashTitle;
-      document.getElementById("splashSub").textContent = t.splashSub;
-      document.getElementById("enterBtn").textContent = t.enter;
+      $("appTitle").textContent = t.title;
+      $("appSub").textContent = t.sub;
+      $("splashTitle").textContent = t.title;
+      $("splashSub").textContent = t.splashSub;
+      $("backBtn").textContent = t.back;
+      $("hintBtn").textContent = t.hint;
+      $("retryBtn").textContent = t.retry;
+      renderMenu();
+    }
 
-      const modeDefs = [
-        ["kids", t.kids, t.kidsSub],
-        ["older", t.older, t.olderSub],
-        ["hard", t.hard, t.hardSub],
-        ["facts", t.facts, t.factsSub],
-        ["countries", t.countries, t.countriesSub]
-      ];
-      const modesEl = document.getElementById("modes");
-      modesEl.innerHTML = "";
-      modeDefs.forEach(([key, title, sub]) => {
-        const b = document.createElement("button");
-        b.className = "mode-btn" + (mode === key ? " active" : "");
-        b.innerHTML = `<span class="mode-title">${title}</span><span class="mode-sub">${sub}</span>`;
-        b.onclick = () => {
-          vibrateLight();
-          mode = key;
-          idx = 0;
-          answered = false;
-          used50InRound = false;
-          selectedArticle = null;
-          renderShell();
-          renderPanel();
-        };
-        modesEl.appendChild(b);
+    function renderMenu() {
+      const t = UI[lang].modes;
+      const icons = { kids: "🐣", teens: "🧭", hard: "🧠", facts: "💡", countries: "🌏" };
+      const grid = $("modeGrid");
+      grid.innerHTML = "";
+      Object.entries(t).forEach(([key, [title, desc, pill]]) => {
+        const btn = document.createElement("button");
+        btn.className = "glass mode-card";
+        btn.innerHTML = `
+          <div class="mode-icon">${icons[key]}</div>
+          <div class="mode-info">
+            <div class="mode-title">${title}</div>
+            <div class="mode-desc">${desc}</div>
+          </div>
+          <div class="mode-pill">${pill}</div>
+        `;
+        btn.onclick = () => openMode(key);
+        grid.appendChild(btn);
       });
     }
 
-    function renderPanel() {
-      const t = UI[lang];
-      const panel = document.getElementById("panel");
-      panel.style.animation = "none";
-      panel.offsetHeight;
-      panel.style.animation = "";
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
 
-      if (mode === "facts" || mode === "countries") {
-        const list = ARTICLES[mode];
-        if (selectedArticle !== null) {
-          const art = list[selectedArticle];
-          panel.innerHTML = `
-            <div class="article">
-              <button class="btn ghost" id="backBtn" style="margin-bottom:14px;">← ${t.back}</button>
-              <h2>${art.title}</h2>
-              ${art.body.split("\n\n").map(p => `<p>${p}</p>`).join("")}
-            </div>
-          `;
-          document.getElementById("backBtn").onclick = () => { vibrateLight(); selectedArticle = null; renderPanel(); };
-          return;
-        }
-        panel.innerHTML = `
-          <div class="article-list">
-            ${list.map((a, i) => `
-              <div class="article-card" data-i="${i}">
-                <div style="font-weight:700;font-size:17px;margin-bottom:6px;">${a.title}</div>
-                <div style="color:var(--muted);font-size:14px;">${a.body.slice(0, 120)}…</div>
-              </div>
-            `).join("")}
-          </div>
-        `;
-        panel.querySelectorAll(".article-card").forEach(el => {
-          el.onclick = () => { vibrateLight(); selectedArticle = Number(el.dataset.i); renderPanel(); };
-        });
+    function openMode(key) {
+      currentMode = key;
+      if (key === "facts" || key === "countries") {
+        renderArticles(key);
+        showScreen("articlesScreen");
         return;
       }
-
-      const list = QUIZ[mode];
-      const item = list[idx % list.length];
-      const show50 = mode === "hard";
-
-      panel.innerHTML = `
-        <div class="meta-row">
-          <span class="pill">${(idx % list.length) + 1} / ${list.length}</span>
-          <span class="pill">${t.score}: ${score}</span>
-        </div>
-        <div class="question">${item.q}</div>
-        <div class="options" id="opts"></div>
-        <div id="feedback"></div>
-        <div class="controls">
-          ${show50 ? `<button class="btn ghost" id="fiftyBtn" ${used50InRound || answered ? "disabled" : ""}>${used50InRound ? t.used50 : t.fifty}</button>` : ""}
-          <button class="btn" id="nextBtn">${t.next}</button>
-          <button class="btn ghost" id="resetBtn">${t.restart}</button>
-        </div>
-      `;
-
-      const optsEl = document.getElementById("opts");
-      item.options.forEach((opt, i) => {
-        const btn = document.createElement("button");
-        btn.className = "opt";
-        btn.textContent = opt;
-        btn.onclick = () => {
-          if (answered) return;
-          answered = true;
-          const all = [...optsEl.querySelectorAll(".opt")];
-          all.forEach(b => b.disabled = true);
-          if (i === item.answer) {
-            btn.classList.add("correct");
-            score += 1;
-            tg?.HapticFeedback?.notificationOccurred("success");
-          } else {
-            btn.classList.add("wrong");
-            all[item.answer].classList.add("correct");
-            playErrorSound();
-            vibrateError();
-          }
-          document.getElementById("feedback").innerHTML = `<div class="note">${item.explain}</div>`;
-          renderShell();
-        };
-        optsEl.appendChild(btn);
-      });
-
-      const fiftyBtn = document.getElementById("fiftyBtn");
-      if (fiftyBtn) {
-        fiftyBtn.onclick = () => {
-          if (used50InRound || answered) return;
-          used50InRound = true;
-          vibrateLight();
-          const wrongIndices = [0, 1, 2, 3].filter(i => i !== item.answer);
-          wrongIndices.sort(() => Math.random() - 0.5);
-          const toHide = wrongIndices.slice(0, 2);
-          const all = [...optsEl.querySelectorAll(".opt")];
-          toHide.forEach(i => all[i].classList.add("hidden-50"));
-          fiftyBtn.disabled = true;
-          fiftyBtn.textContent = t.used50;
-        };
-      }
-
-      document.getElementById("nextBtn").onclick = () => {
-        vibrateLight();
-        idx = (idx + 1) % list.length;
-        answered = false;
-        used50InRound = false;
-        renderPanel();
-      };
-
-      document.getElementById("resetBtn").onclick = () => {
-        vibrateLight();
-        idx = 0;
-        score = 0;
-        answered = false;
-        used50InRound = false;
-        renderPanel();
-      };
+      // Anti-repeat deck per block (no rounds, plays full block)
+      deck = shuffle(QUESTIONS[key]);
+      idx = 0;
+      score = 0;
+      hintUsed = false;
+      answered = false;
+      $("hintBtn").disabled = false;
+      showScreen("quizScreen");
+      renderQuestion();
     }
 
-    document.getElementById("enterBtn").onclick = () => {
-      vibrateLight();
-      document.getElementById("splash").classList.add("hide");
+    function renderQuestion() {
+      const q = deck[idx];
+      answered = false;
+      $("qCounter").textContent = `${idx + 1} / ${deck.length}`;
+      $("qScore").textContent = `${UI[lang].scorePrefix} ${score}`;
+      $("qText").textContent = q.q;
+      $("progressBar").style.width = `${((idx + 1) / deck.length) * 100}%`;
+      $("nextBtn").style.display = "none";
+      $("hintBtn").disabled = hintUsed;
+
+      const wrap = $("optionsWrap");
+      wrap.innerHTML = "";
+      q.o.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(i, btn);
+        wrap.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(i, btn) {
+      if (answered) return;
+      answered = true;
+      const q = deck[idx];
+      const buttons = [...document.querySelectorAll(".opt-btn")];
+      buttons.forEach(b => b.disabled = true);
+
+      if (i === q.a) {
+        score += 1;
+        btn.classList.add("correct");
+        okFeedback();
+      } else {
+        btn.classList.add("wrong");
+        buttons[q.a].classList.add("correct");
+        errorFeedback();
+      }
+      $("qScore").textContent = `${UI[lang].scorePrefix} ${score}`;
+      $("nextBtn").textContent = idx === deck.length - 1 ? UI[lang].finish : UI[lang].next;
+      $("nextBtn").style.display = "block";
+    }
+
+    $("hintBtn").onclick = () => {
+      if (hintUsed || answered) return;
+      hintUsed = true;
+      $("hintBtn").disabled = true;
+      const q = deck[idx];
+      const wrongIndices = [0, 1, 2, 3].filter(i => i !== q.a);
+      const toHide = shuffle(wrongIndices).slice(0, 2);
+      const buttons = [...document.querySelectorAll(".opt-btn")];
+      toHide.forEach(i => buttons[i]?.classList.add("dimmed"));
+      tg?.HapticFeedback?.impactOccurred("light");
     };
+
+    $("nextBtn").onclick = () => {
+      if (idx < deck.length - 1) {
+        idx += 1;
+        renderQuestion();
+      } else {
+        $("resTitle").textContent = UI[lang].resTitle;
+        $("resScore").textContent = `${score} / ${deck.length}`;
+        $("resSub").textContent = UI[lang].resSub(score, deck.length);
+        $("resEmoji").textContent = score / deck.length >= 0.8 ? "🏆" : score / deck.length >= 0.5 ? "🎉" : "✨";
+        showScreen("resultScreen");
+      }
+    };
+
+    function renderArticles(type) {
+      const wrap = $("articlesWrap");
+      wrap.innerHTML = "";
+      ARTICLES[type].forEach(art => {
+        const card = document.createElement("div");
+        card.className = "glass article-card";
+        card.innerHTML = `
+          <div class="article-tag">${art.tag}</div>
+          ${art.flag ? `<div class="country-badge"><span>${art.flag}</span><span>${art.title}</span></div>` : `<h3>${art.title}</h3>`}
+          ${art.body.map(p => `<p>${p}</p>`).join("")}
+          ${art.note ? `<div class="note-box">${art.note}</div>` : ""}
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    $("backBtn").onclick = () => showScreen("homeScreen");
+    $("retryBtn").onclick = () => showScreen("homeScreen");
 
     document.querySelectorAll(".lang-btn").forEach(btn => {
       btn.onclick = () => {
-        vibrateLight();
+        document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
         lang = btn.dataset.lang;
-        document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b === btn));
-        renderShell();
-        renderPanel();
+        applyLang();
       };
     });
 
-    renderShell();
-    renderPanel();
+    applyLang();
   </script>
 </body>
 </html>
