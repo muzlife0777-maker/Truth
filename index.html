@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PHOTO STUDIO — Портфолио и Запись</title>
+  <!-- Подключение официального Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Настройка цветовой палитры и шрифтов в духе Apple / темного минимализма
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgMain: '#0A0A0A',
+            bgCard: '#121212',
+            borderSubtle: '#242424',
+            accent: '#8B1E2B',
+            accentHover: '#B22234',
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Базовые стили и плавная прокрутка */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #0A0A0A;
+      color: #F5F5F7;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    }
+    /* Скрываем стандартный скроллбар для фильтров */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Плавное появление вкладок */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Стилизация нативного выбора даты в темной теме */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-bgMain text-[#F5F5F7] min-h-screen flex justify-center">
+
+  <!-- Основной мобильный контейнер (до 480px по центру на десктопе) -->
+  <div class="w-full max-w-[480px] min-h-screen bg-bgMain relative pb-24 border-x border-borderSubtle/40">
+
+    <!-- ШАПКА ПРИЛОЖЕНИЯ (HEADER) -->
+    <!-- Здесь можно изменить название бренда и подзаголовок -->
+    <header class="sticky top-0 z-30 bg-bgMain/85 backdrop-blur-xl border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <h1 class="text-base font-semibold tracking-[0.18em] text-white leading-tight">
+          PHOTO STUDIO
+        </h1>
+        <p class="text-[11px] text-neutral-400 tracking-wide mt-0.5">
+          Портфолио • Съемки • Запись
+        </p>
+      </div>
+      <button
+        onclick="switchTab('booking')"
+        class="px-3.5 py-1.5 rounded-full bg-accent hover:bg-accentHover active:scale-95 transition text-xs font-medium text-white shadow-sm"
+      >
+        Записаться
+      </button>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="px-4 pt-5">
+
+      <!-- ============================================
+           ВКЛАДКА 1: ПОРТФОЛИО
+           ============================================ -->
+      <section id="tab-portfolio" class="tab-content active">
+        <div class="flex items-end justify-between mb-3.5">
+          <h2 class="text-xl font-semibold tracking-tight text-white">Портфолио</h2>
+          <span class="text-xs text-neutral-500">Избранные работы</span>
+        </div>
+
+        <!-- Фильтры категорий -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2">
+          <button data-filter="all" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-accent text-white border border-accent transition">
+            Все
+          </button>
+          <button data-filter="portraits" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-bgCard text-neutral-300 border border-borderSubtle hover:border-neutral-600 transition">
+            Портреты
+          </button>
+          <button data-filter="details" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-bgCard text-neutral-300 border border-borderSubtle hover:border-neutral-600 transition">
+            Детали
+          </button>
+          <button data-filter="sunsets" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-bgCard text-neutral-300 border border-borderSubtle hover:border-neutral-600 transition">
+            Закаты
+          </button>
+        </div>
+
+        <!-- Сетка фотографий (2 колонки) — наполняется из JS массива PORTFOLIO_ITEMS -->
+        <div id="portfolio-grid" class="grid grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- ============================================
+           ВКЛАДКА 2: ВИДЫ СЪЕМОК
+           ============================================ -->
+      <section id="tab-services" class="tab-content">
+        <div class="mb-4">
+          <h2 class="text-xl font-semibold tracking-tight text-white">Виды съемок</h2>
+          <p class="text-xs text-neutral-400 mt-1">Выберите формат, чтобы перейти к бронированию даты</p>
+        </div>
+
+        <!-- Список карточек услуг — наполняется из JS массива SERVICES_LIST -->
+        <div id="services-list" class="flex flex-col gap-3.5"></div>
+      </section>
+
+      <!-- ============================================
+           ВКЛАДКА 3: РИЛСЫ
+           ============================================ -->
+      <section id="tab-reels" class="tab-content">
+        <div class="mb-4">
+          <h2 class="text-xl font-semibold tracking-tight text-white">Рилсы</h2>
+          <p class="text-xs text-neutral-400 mt-1">Короткие видео и бэкстейдж со съемок (открываются во внешней ссылке)</p>
+        </div>
+
+        <!-- Сетка вертикальных карточек 9:16 — наполняется из JS массива REELS_LIST -->
+        <div id="reels-grid" class="grid grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- ============================================
+           ВКЛАДКА 4: ЗАПИСЬ НА СЪЕМКУ
+           ============================================ -->
+      <section id="tab-booking" class="tab-content">
+        <div class="mb-4">
+          <h2 class="text-xl font-semibold tracking-tight text-white">Запись на съемку</h2>
+          <p class="text-xs text-neutral-400 mt-1">Оставьте заявку — я свяжусь с вами для подтверждения даты и деталей</p>
+        </div>
+
+        <!-- Форма заявки -->
+        <form id="booking-form" class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex flex-col gap-4">
+          <!-- Имя -->
+          <div>
+            <label for="client-name" class="block text-xs font-medium text-neutral-300 mb-1.5">Ваше имя *</label>
+            <input
+              type="text"
+              id="client-name"
+              required
+              placeholder="Например, Анна"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgMain border border-borderSubtle text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-accent transition"
+            >
+          </div>
+
+          <!-- Вид съемки -->
+          <div>
+            <label for="shoot-type" class="block text-xs font-medium text-neutral-300 mb-1.5">Вид съемки *</label>
+            <select
+              id="shoot-type"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgMain border border-borderSubtle text-sm text-white focus:outline-none focus:border-accent transition appearance-none"
+            >
+              <option value="Индивидуальная">Индивидуальная</option>
+              <option value="Editorial / Портрет">Editorial / Портрет</option>
+              <option value="Контент / Reels">Контент / Reels</option>
+              <option value="Репортаж">Репортаж</option>
+            </select>
+          </div>
+
+          <!-- Желаемая дата -->
+          <div>
+            <label for="shoot-date" class="block text-xs font-medium text-neutral-300 mb-1.5">Желаемая дата *</label>
+            <input
+              type="date"
+              id="shoot-date"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgMain border border-borderSubtle text-sm text-white focus:outline-none focus:border-accent transition"
+            >
+          </div>
+
+          <!-- Контакт -->
+          <div>
+            <label for="client-contact" class="block text-xs font-medium text-neutral-300 mb-1.5">Контакт / @username *</label>
+            <input
+              type="text"
+              id="client-contact"
+              required
+              placeholder="@username или номер телефона"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgMain border border-borderSubtle text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-accent transition"
+            >
+          </div>
+
+          <!-- Пожелания / референсы -->
+          <div>
+            <label for="client-notes" class="block text-xs font-medium text-neutral-300 mb-1.5">Пожелания или ссылка на референсы</label>
+            <textarea
+              id="client-notes"
+              rows="3"
+              placeholder="Опишите идею, локацию или добавьте ссылку на Pinterest..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-bgMain border border-borderSubtle text-sm text-white placeholder-neutral-600 focus:outline-none focus:border-accent transition resize-none"
+            ></textarea>
+          </div>
+
+          <!-- Кнопка отправки -->
+          <button
+            type="submit"
+            class="w-full py-3 rounded-xl bg-accent hover:bg-accentHover active:scale-[0.98] transition text-sm font-medium text-white mt-1"
+          >
+            Отправить заявку
+          </button>
+        </form>
+
+        <!-- Блок подтверждения (для браузера или успешной отправки) -->
+        <div id="booking-result" class="hidden mt-4 bg-bgCard border border-accent/60 rounded-2xl p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-2 h-2 rounded-full bg-accentHover"></span>
+            <h3 class="text-sm font-semibold text-white">Заявка сформирована</h3>
+          </div>
+          <p id="booking-result-note" class="text-xs text-neutral-400 mb-3"></p>
+          <pre id="booking-json-preview" class="text-[11px] bg-bgMain border border-borderSubtle rounded-xl p-3 text-neutral-300 overflow-x-auto leading-relaxed"></pre>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- НИЖНЯЯ ФИКСИРОВАННАЯ ПАНЕЛЬ НАВИГАЦИИ -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-bgMain/90 backdrop-blur-xl border-t border-borderSubtle px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+      <div class="grid grid-cols-4 gap-1">
+        <!-- Портфолио -->
+        <button onclick="switchTab('portfolio')" data-nav="portfolio" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-accentHover transition">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span class="text-[10px] font-medium">Портфолио</span>
+        </button>
+
+        <!-- Съемки -->
+        <button onclick="switchTab('services')" data-nav="services" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-neutral-400 hover:text-neutral-200 transition">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 012-2h2l1.5-2h7L17 6h2a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/>
+            <circle cx="12" cy="13" r="3.5"/>
+          </svg>
+          <span class="text-[10px] font-medium">Съемки</span>
+        </button>
+
+        <!-- Рилсы -->
+        <button onclick="switchTab('reels')" data-nav="reels" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-neutral-400 hover:text-neutral-200 transition">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="3"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 9l5 3-5 3V9z"/>
+          </svg>
+          <span class="text-[10px] font-medium">Рилсы</span>
+        </button>
+
+        <!-- Запись -->
+        <button onclick="switchTab('booking')" data-nav="booking" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-neutral-400 hover:text-neutral-200 transition">
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="17" rx="2.5"/>
+            <path stroke-linecap="round" d="M8 2v4M16 2v4M3 9h18"/>
+          </svg>
+          <span class="text-[10px] font-medium">Запись</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ЛАЙТБОКС ДЛЯ ПРОСМОТРА ФОТО ПОРТФОЛИО -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md flex items-center justify-center p-4" onclick="closeLightbox(event)">
+    <button
+      onclick="closeLightbox(null, true)"
+      class="absolute top-4 right-4 w-10 h-10 rounded-full bg-bgCard border border-borderSubtle flex items-center justify-center text-white text-xl hover:border-accent transition"
+      aria-label="Закрыть"
+    >
+      &times;
+    </button>
+    <div class="max-w-[440px] w-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <img id="lightbox-img" src="" alt="" class="w-full max-h-[75vh] object-contain rounded-2xl border border-borderSubtle">
+      <div class="mt-3 text-center">
+        <p id="lightbox-title" class="text-sm font-medium text-white"></p>
+        <p id="lightbox-cat" class="text-xs text-neutral-400 mt-0.5"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       ДАННЫЕ И ЛОГИКА ПРИЛОЖЕНИЯ
+       Здесь легко менять ваши фото, цены и ссылки на рилсы
+       ============================================ -->
+  <script>
+    // 1. Инициализация Telegram Web App SDK (если открыто внутри Telegram)
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand(); // Разворачиваем на максимальную высоту
+      if (tg.setHeaderColor) tg.setHeaderColor('#0A0A0A');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#0A0A0A');
+      // Подставляем имя пользователя из Telegram, если оно есть
+      const tgUser = tg.initDataUnsafe?.user;
+      if (tgUser) {
+        const nameInput = document.getElementById('client-name');
+        const contactInput = document.getElementById('client-contact');
+        if (nameInput && tgUser.first_name) nameInput.value = tgUser.first_name;
+        if (contactInput && tgUser.username) contactInput.value = '@' + tgUser.username;
+      }
+    }
+
+    // 2. МАССИВ ФОТОГРАФИЙ ПОРТФОЛИО
+    // Замените src на ссылки ваших фото (например, ./photos/1.webp или https://...)
+    const PORTFOLIO_ITEMS = [
+      {
+        id: 1,
+        category: 'portraits',
+        categoryLabel: 'Портреты',
+        title: 'Студийный портрет в ч/б',
+        src: 'https://placehold.co/600x800/181818/EAEAEA?text=PORTRAIT+01'
+      },
+      {
+        id: 2,
+        category: 'details',
+        categoryLabel: 'Детали',
+        title: 'Текстура и свет',
+        src: 'https://placehold.co/600x800/1A1415/E5C7CA?text=DETAILS+01'
+      },
+      {
+        id: 3,
+        category: 'sunsets',
+        categoryLabel: 'Закаты',
+        title: 'Золотой час на крыше',
+        src: 'https://placehold.co/600x800/241315/F2D5D8?text=SUNSET+01'
+      },
+      {
+        id: 4,
+        category: 'portraits',
+        categoryLabel: 'Портреты',
+        title: 'Editorial серия',
+        src: 'https://placehold.co/600x800/141414/D4D4D4?text=PORTRAIT+02'
+      },
+      {
+        id: 5,
+        category: 'details',
+        categoryLabel: 'Детали',
+        title: 'Минимализм и тени',
+        src: 'https://placehold.co/600x800/1C1C1C/CFCFCF?text=DETAILS+02'
+      },
+      {
+        id: 6,
+        category: 'sunsets',
+        categoryLabel: 'Закаты',
+        title: 'Силуэт на закате',
+        src: 'https://placehold.co/600x800/2B1216/F0C8CC?text=SUNSET+02'
+      }
+    ];
+
+    // 3. МАССИВ ВИДОВ СЪЕМОК И ЦЕН
+    // Измените цены, длительность, количество кадров и описание под себя
+    const SERVICES_LIST = [
+      {
+        title: 'Индивидуальная',
+        price: 'от 120 €',
+        duration: '1,5 часа',
+        photos: '30–40 фото в обработке',
+        delivery: '5–7 дней',
+        desc: 'Прогулка или студия. Помощь с подбором образов, локации и позированием.'
+      },
+      {
+        title: 'Editorial / Портрет',
+        price: 'от 160 €',
+        duration: '2 часа',
+        photos: '25 кадров + журнальная ретушь',
+        delivery: '7 дней',
+        desc: 'Концептуальная съемка с акцентом на свет, композицию и эстетику.'
+      },
+      {
+        title: 'Контент / Reels',
+        price: 'от 180 €',
+        duration: '2 часа',
+        photos: '40+ фото и 3 коротких ролика',
+        delivery: '5 дней',
+        desc: 'Готовый визуал для личного бренда, экспертов и соцсетей на месяц.'
+      },
+      {
+        title: 'Репортаж',
+        price: 'от 100 € / час',
+        duration: 'от 2 часов',
+        photos: 'от 80 фото в цветокоррекции',
+        delivery: '3–5 дней',
+        desc: 'Съемка мероприятий, камерных встреч, презентаций и бэкстейджа.'
+      }
+    ];
+
+    // 4. МАССИВ РИЛСОВ (без тяжелого встроенного видео — переход по ссылке)
+    // Замените cover на обложки 9:16 и url на ссылки в Instagram / YouTube Shorts / Telegram
+    const REELS_LIST = [
+      {
+        title: 'Бэкстейдж: портрет в студии',
+        platform: 'Instagram Reels',
+        cover: 'https://placehold.co/450x800/181112/F0D5D8?text=REEL+01',
+        url: 'https://instagram.com/'
+      },
+      {
+        title: 'Закатная серия за 30 секунд',
+        platform: 'YouTube Shorts',
+        cover: 'https://placehold.co/450x800/161616/EAEAEA?text=REEL+02',
+        url: 'https://youtube.com/'
+      },
+      {
+        title: 'Как мы ставили свет',
+        platform: 'Telegram-канал',
+        cover: 'https://placehold.co/450x800/211214/EBC9CD?text=REEL+03',
+        url: 'https://t.me/'
+      },
+      {
+        title: 'Один образ — три настроения',
+        platform: 'Instagram Reels',
+        cover: 'https://placehold.co/450x800/141414/D8D8D8?text=REEL+04',
+        url: 'https://instagram.com/'
+      }
+    ];
+
+    // --- Рендер портфолио ---
+    function renderPortfolio(filter = 'all') {
+      const grid = document.getElementById('portfolio-grid');
+      const items = filter === 'all'
+        ? PORTFOLIO_ITEMS
+        : PORTFOLIO_ITEMS.filter(item => item.category === filter);
+
+      grid.innerHTML = items.map(item => `
+        <button
+          type="button"
+          onclick="openLightbox(${item.id})"
+          class="group relative aspect-[3/4] rounded-2xl overflow-hidden bg-bgCard border border-borderSubtle text-left focus:outline-none"
+        >
+          <img
+            src="${item.src}"
+            alt="${item.title}"
+            loading="lazy"
+            class="w-full h-full object-cover transition duration-300 group-hover:scale-105"
+          >
+          <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
+            <p class="text-[11px] font-medium text-white truncate">${item.title}</p>
+            <p class="text-[10px] text-neutral-300">${item.categoryLabel}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    // Обработчики фильтров портфолио
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-accent', 'text-white', 'border-accent');
+          b.classList.add('bg-bgCard', 'text-neutral-300', 'border-borderSubtle');
+        });
+        btn.classList.add('bg-accent', 'text-white', 'border-accent');
+        btn.classList.remove('bg-bgCard', 'text-neutral-300', 'border-borderSubtle');
+        renderPortfolio(filter);
+      });
+    });
+
+    // --- Лайтбокс ---
+    function openLightbox(id) {
+      const item = PORTFOLIO_ITEMS.find(p => p.id === id);
+      if (!item) return;
+      document.getElementById('lightbox-img').src = item.src;
+      document.getElementById('lightbox-title').textContent = item.title;
+      document.getElementById('lightbox-cat').textContent = item.categoryLabel;
+      document.getElementById('lightbox').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox(event, force = false) {
+      if (force || (event && event.target.id === 'lightbox')) {
+        document.getElementById('lightbox').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    }
+
+    // --- Рендер видов съемок ---
+    function renderServices() {
+      const container = document.getElementById('services-list');
+      container.innerHTML = SERVICES_LIST.map(service => `
+        <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-semibold text-white">${service.title}</h3>
+              <p class="text-xs text-neutral-400 mt-1 leading-relaxed">${service.desc}</p>
+            </div>
+            <span class="shrink-0 text-sm font-semibold text-accentHover bg-accent/15 border border-accent/30 px-2.5 py-1 rounded-full">
+              ${service.price}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-borderSubtle text-[11px]">
+            <div>
+              <span class="block text-neutral-500">Длительность</span>
+              <span class="text-neutral-200 font-medium">${service.duration}</span>
+            </div>
+            <div>
+              <span class="block text-neutral-500">Результат</span>
+              <span class="text-neutral-200 font-medium">${service.photos}</span>
+            </div>
+            <div>
+              <span class="block text-neutral-500">Срок отдачи</span>
+              <span class="text-neutral-200 font-medium">${service.delivery}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onclick="selectService('${service.title}')"
+            class="w-full py-2.5 rounded-xl bg-white text-black hover:bg-neutral-200 active:scale-[0.98] transition text-xs font-semibold mt-1"
+          >
+            Выбрать
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // Переход к записи с автоматическим выбором формата съемки
+    function selectService(serviceTitle) {
+      const select = document.getElementById('shoot-type');
+      if (select) select.value = serviceTitle;
+      switchTab('booking');
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    }
+
+    // --- Рендер рилсов ---
+    function renderReels() {
+      const grid = document.getElementById('reels-grid');
+      grid.innerHTML = REELS_LIST.map(reel => `
+        <a
+          href="${reel.url}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="group relative aspect-[9/16] rounded-2xl overflow-hidden bg-bgCard border border-borderSubtle block"
+        >
+          <img
+            src="${reel.cover}"
+            alt="${reel.title}"
+            loading="lazy"
+            class="w-full h-full object-cover transition duration-300 group-hover:scale-105"
+          >
+          <!-- Иконка Play по центру -->
+          <div class="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/15 transition">
+            <div class="w-12 h-12 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center group-hover:bg-accent group-hover:border-accent transition">
+              <svg class="w-5 h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </div>
+          </div>
+          <!-- Подпись снизу -->
+          <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/45 to-transparent">
+            <span class="inline-block text-[9px] uppercase tracking-wider text-neutral-300 bg-black/50 px-2 py-0.5 rounded-full border border-white/10 mb-1">
+              ${reel.platform}
+            </span>
+            <p class="text-xs font-medium text-white leading-snug">${reel.title}</p>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    // --- Переключение вкладок ---
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(section => {
+        section.classList.remove('active');
+      });
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-nav') === tabName;
+        btn.classList.toggle('text-accentHover', isCurrent);
+        btn.classList.toggle('text-neutral-400', !isCurrent);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- Отправка формы заявки ---
+    document.getElementById('booking-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const payload = {
+        action: 'booking_request',
+        name: document.getElementById('client-name').value.trim(),
+        shoot_type: document.getElementById('shoot-type').value,
+        date: document.getElementById('shoot-date').value,
+        contact: document.getElementById('client-contact').value.trim(),
+        notes: document.getElementById('client-notes').value.trim()
+      };
+
+      const resultBox = document.getElementById('booking-result');
+      const resultNote = document.getElementById('booking-result-note');
+      const jsonPreview = document.getElementById('booking-json-preview');
+
+      // Если приложение открыто внутри Telegram — отправляем данные боту
+      if (tg && typeof tg.sendData === 'function' && tg.initData) {
+        tg.sendData(JSON.stringify(payload));
+        resultNote.textContent = 'Заявка отправлена вашему боту в Telegram.';
+      } else {
+        // Если открыто в обычном браузере — показываем превью JSON
+        resultNote.textContent = 'Приложение открыто вне Telegram (превью данных, которые будут отправлены боту):';
+      }
+
+      jsonPreview.textContent = JSON.stringify(payload, null, 2);
+      resultBox.classList.remove('hidden');
+      resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    // Первичный запуск рендера при загрузке страницы
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPortfolio('all');
+      renderServices();
+      renderReels();
+    });
+  </script>
+</body>
+</html>
